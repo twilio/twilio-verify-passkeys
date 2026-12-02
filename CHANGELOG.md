@@ -1,5 +1,48 @@
 # Changelog
 
+# 0.4.0
+
+## 🚀 Feature
+### 🤖 Android
+- Option to prefer immediately available credentials
+- Upgrade dependencies
+### 🍎 iOS
+- Option to prefer immediately available credentials
+- Upgrade dependencies
+## 🦛 Bug Fix
+### 🤖 Android
+- Decode base64url challenges on iOS
+- Decode base64url challenges on iOS
+- **#68** Decode base64 challenges on iOS (#68)
+### 🍎 iOS
+- Decode base64url challenges on iOS
+- Decode base64url challenges on iOS
+- **#68** Decode base64 challenges on iOS (#68)
+## 📚 Documentation
+### 🤖 Android
+- Improve the Android passkeys setup and usage guide [1212]
+- Update README to reflect the latest SDK changes and enhance the Quickstart and Troubleshooting sections with more details.
+### 🍎 iOS
+- Improve the Android passkeys setup and usage guide [1212]
+- Update README to reflect the latest SDK changes and enhance the Quickstart and Troubleshooting sections with more details.
+## 🛠️ Routine Task
+### 🤖 Android
+- **Android** Target Android API 36
+- CI migration
+- **#65** Update README (#65)
+- **#55** Update sample app (#55)
+- CI update
+- Refactor CD pipeline
+- **#44** Add workflow for running e2e tests (#44)
+### 🍎 iOS
+- **Android** Target Android API 36
+- CI migration
+- **#65** Update README (#65)
+- **#55** Update sample app (#55)
+- CI update
+- Refactor CD pipeline
+- **#44** Add workflow for running e2e tests (#44)
+
 # 0.3.0
 
 ## 🚀 Feature
