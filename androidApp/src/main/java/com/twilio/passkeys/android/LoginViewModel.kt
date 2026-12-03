@@ -167,5 +167,5 @@ sealed interface LoginState {
 
   data class PasskeySuccess(val username: String) : LoginState
 
-  data class PasskeyError(val message: String) : LoginState
+  class PasskeyError(val message: String) : LoginState
 }
