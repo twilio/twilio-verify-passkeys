@@ -1,38 +1,51 @@
 name: iOS Release
 
-# Release pipeline for the iOS XCFramework, triggered by a release tag.
-# Replaces the CircleCI release-ios continuation. Every step only calls a script
-# under scripts/. Actions are pinned to a full commit SHA (enterprise policy
-# requires it).
+# Release pipeline for the iOS XCFramework. Like Android Release, it runs when a
+# release PR touching gradle.properties merges into main (or manually), and
+# publishes the iosSdkVersionName in gradle.properties if the iOS repo doesn't
+# have it yet. The check makes re-runs safe. Every step only calls a script under
+# scripts/. Actions are pinned to a full commit SHA (enterprise policy requires
+# it).
 
 on:
   push:
-    tags:
-      - 'release-passkeys-ios-*.*.*'
+    branches:
+      - main
+    paths:
+      - gradle.properties
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions:
+  contents: read
 
 env:
   # Selects Xcode 26.6 on the macOS generate-framework job (ignored elsewhere).
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
-  pre-release-check:
+  release-status:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-x64
+    timeout-minutes: 10
     outputs:
-      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.status.outputs.version }}
+      released: ${{ steps.status.outputs.released }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # enterprise-allowlisted
         with:
           ruby-version: '3.3'
-      - id: check
-        run: ./scripts/release/pre_release_check.sh ios
+      - id: status
+        run: ./scripts/release/ios_release_status.sh
 
   generate-framework:
     runs-on: macos-arm
-    needs: pre-release-check
-    if: needs.pre-release-check.outputs.should_release == 'true'
+    needs: release-status
+    if: needs.release-status.outputs.released == 'false'
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -51,6 +64,10 @@ jobs:
   publish-ios:
     runs-on: ubuntu-x64
     needs: generate-framework
+    timeout-minutes: 30
+    # Pushes the <version>-ios tag to this repo once the iOS release is out.
+    permissions:
+      contents: write
     env:
       GITHUB_USER_EMAIL: ${{ secrets.GITHUB_USER_EMAIL }}
       GITHUB_USER_NAME: ${{ secrets.GITHUB_USER_NAME }}
@@ -59,7 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # the changelog comes from the commits since the last -ios tag
       - uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # enterprise-allowlisted
         with:
           ruby-version: '3.3'
