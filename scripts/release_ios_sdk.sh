@@ -1,7 +1,4 @@
 #!/bin/bash
-
-# Bash script to release iOS SDK by publishing the XCFramework to GitHub
-
 set -euo pipefail
 
 # The version comes from gradle.properties: release PRs bump iosSdkVersionName,
@@ -14,9 +11,9 @@ fi
 echo "iOS SDK version = $NEW_IOS_SDK_VERSION"
 
 # Ensure other required env vars are set
-: "${GITHUB_USER_EMAIL:?Must set GITHUB_USER_EMAIL}"
-: "${GITHUB_USER_NAME:?Must set GITHUB_USER_NAME}"
-: "${GITHUB_API_TOKEN:?Must set GITHUB_API_TOKEN}"
+: "${GH_USER_EMAIL:?Must set GH_USER_EMAIL}"
+: "${GH_USER_NAME:?Must set GH_USER_NAME}"
+: "${GH_API_TOKEN:?Must set GH_API_TOKEN}"
 
 echo "Releasing iOS SDK version $NEW_IOS_SDK_VERSION"
 
@@ -37,8 +34,15 @@ echo "Checksum: $CHECKSUM"
 CHANGELOG=$(ruby scripts/versioning/generate_changelog.rb true)
 echo "Changelog: $CHANGELOG"
 
+IOS_REPO_URL="https://github.com/twilio/twilio-verify-passkeys-ios.git"
+AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_API_TOKEN" | base64 | tr -d '\n')"
+echo "::add-mask::${AUTH_HEADER#AUTHORIZATION: basic }"
+export GIT_CONFIG_COUNT=1
+export GIT_CONFIG_KEY_0="http.${IOS_REPO_URL}.extraheader"
+export GIT_CONFIG_VALUE_0="$AUTH_HEADER"
+
 # Clone the repo
-git clone git@github.com:twilio/twilio-verify-passkeys-ios.git
+git clone "$IOS_REPO_URL"
 cd twilio-verify-passkeys-ios
 
 # Update Package.swift with new URL and checksum
@@ -49,8 +53,8 @@ echo "Updated Package.swift:"
 echo "$DIFF"
 
 # Commit and tag
-git config user.email "$GITHUB_USER_EMAIL"
-git config user.name "$GITHUB_USER_NAME"
+git config user.email "$GH_USER_EMAIL"
+git config user.name "$GH_USER_NAME"
 git add .
 git commit -m "Update to version v$NEW_IOS_SDK_VERSION"
 git tag "v$NEW_IOS_SDK_VERSION"
@@ -62,7 +66,7 @@ gem install faraday
 ruby ../scripts/versioning/create_github_release.rb \
   twilio \
   twilio-verify-passkeys-ios \
-  "$GITHUB_API_TOKEN" \
+  "$GH_API_TOKEN" \
   "v$NEW_IOS_SDK_VERSION" \
   "TwilioPasskeysAuthentication v$NEW_IOS_SDK_VERSION" \
   "${CHANGELOG}" \
