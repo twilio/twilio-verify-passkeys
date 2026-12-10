@@ -3,6 +3,8 @@
 # Prepares the KMP release PR. Works out the release type from the conventional
 # commits since the last -kmp tag, bumps kmpSdkVersionName in gradle.properties,
 # adds the release's CHANGELOG.md entry and commits both on release/<version>-kmp.
+# When the commits since the last -ios tag also need an iOS release, the same PR
+# bumps iosSdkVersionName, which is what starts the iOS Release workflow.
 # Emits branch (empty when there's nothing to release), version and title to
 # $GITHUB_OUTPUT, and writes the release notes to build/release-notes.md.
 #
@@ -52,6 +54,22 @@ ruby scripts/versioning/generate_changelog.rb false > build/release-notes.md
   tail -n +2 CHANGELOG.md | sed '/./,$!d'
 } > build/CHANGELOG.md
 mv build/CHANGELOG.md CHANGELOG.md
+
+# Bump the iOS version in the same PR when iOS needs a release too.
+IOS_RELEASE_TYPE=$(ruby scripts/versioning/require_release.rb true)
+case "$IOS_RELEASE_TYPE" in
+  MAJOR | MINOR | PATCH)
+    IOS_VERSION=$(ruby scripts/versioning/bump_kmp_sdk_version.rb "$IOS_RELEASE_TYPE" iosSdkVersionName)
+    echo "$IOS_RELEASE_TYPE iOS release: $IOS_VERSION"
+    ;;
+  NONE)
+    echo "No need to release a new iOS version"
+    ;;
+  *)
+    echo "❌ require_release.rb true returned: $IOS_RELEASE_TYPE"
+    exit 1
+    ;;
+esac
 
 git switch -c "$BRANCH"
 git add gradle.properties CHANGELOG.md

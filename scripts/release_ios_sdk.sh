@@ -4,30 +4,14 @@
 
 set -euo pipefail
 
-# Determine iOS SDK version
-echo "Determining iOS SDK version..."
-IOS_RELEASE_TYPE=$(ruby scripts/versioning/require_release.rb true)
-echo "Release type = $IOS_RELEASE_TYPE"
-
-if [ "$IOS_RELEASE_TYPE" == "NONE" ]; then
-  echo "No need to release a new version"
-  exit 0
-fi
-
-NEW_IOS_SDK_VERSION=$(ruby scripts/versioning/bump_kmp_sdk_version.rb "$IOS_RELEASE_TYPE" iosSdkVersionName)
-echo "iOS SDK version = $NEW_IOS_SDK_VERSION"
-
-# Verify this version doesn't already exist
-LATEST_IOS_SDK_VERSION=$(ruby scripts/versioning/git/get_last_released_version.rb IOS)
-echo "Latest iOS SDK version = $LATEST_IOS_SDK_VERSION"
-
-if [ "$NEW_IOS_SDK_VERSION" = "$LATEST_IOS_SDK_VERSION" ]; then
-  echo "❌ Release Aborted: The new iOS SDK version $NEW_IOS_SDK_VERSION is identical to the latest released version ($LATEST_IOS_SDK_VERSION)."
-  echo "Error: Version $NEW_IOS_SDK_VERSION already exists as the latest release ($LATEST_IOS_SDK_VERSION)."
+# The version comes from gradle.properties: release PRs bump iosSdkVersionName,
+# and ios_release_status.sh already checked it isn't released yet.
+NEW_IOS_SDK_VERSION=$(ruby scripts/versioning/util/get_gradle_property.rb iosSdkVersionName)
+if ! [[ "$NEW_IOS_SDK_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "❌ iosSdkVersionName '$NEW_IOS_SDK_VERSION' isn't an x.y.z version"
   exit 1
 fi
-
-echo "✅ New iOS SDK version $NEW_IOS_SDK_VERSION is unique and ready for release."
+echo "iOS SDK version = $NEW_IOS_SDK_VERSION"
 
 # Ensure other required env vars are set
 : "${GITHUB_USER_EMAIL:?Must set GITHUB_USER_EMAIL}"
@@ -83,3 +67,7 @@ ruby ../scripts/versioning/create_github_release.rb \
   "TwilioPasskeysAuthentication v$NEW_IOS_SDK_VERSION" \
   "${CHANGELOG}" \
   ../TwilioPasskeysAuthentication.xcframework.zip
+
+# Tag this repo so the next iOS changelog starts after this release.
+cd ..
+./scripts/release/create_tag.sh "$NEW_IOS_SDK_VERSION-ios"
