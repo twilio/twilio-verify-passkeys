@@ -2,7 +2,8 @@
 
 # Prepares the KMP release PR. Works out the release type from the conventional
 # commits since the last -kmp tag, bumps kmpSdkVersionName in gradle.properties,
-# adds the release's CHANGELOG.md entry and commits both on release/<version>-kmp.
+# adds the release's CHANGELOG.md entry, regenerates the API reference in docs/
+# for the new version and commits them on release/<version>-kmp.
 # When the commits since the last -ios tag also need an iOS release, the same PR
 # bumps iosSdkVersionName, which is what starts the iOS Release workflow.
 # Emits branch (empty when there's nothing to release), version and title to
@@ -71,8 +72,11 @@ case "$IOS_RELEASE_TYPE" in
     ;;
 esac
 
+# Dokka reads the version from gradle.properties, so this runs after the bump.
+./gradlew :shared:dokkaHtml
+
 git switch -c "$BRANCH"
-git add gradle.properties CHANGELOG.md
+git add gradle.properties CHANGELOG.md docs
 git commit -m "chore(release): $TAG"
 
 {
