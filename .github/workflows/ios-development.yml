@@ -29,7 +29,6 @@ env:
 jobs:
   shared-checks:
     uses: ./.github/workflows/shared-checks.yml
-    secrets: inherit
 
   ios-unit-tests:
     runs-on: macos-arm
