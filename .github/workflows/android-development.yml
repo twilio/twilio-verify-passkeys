@@ -28,7 +28,6 @@ env:
 jobs:
   shared-checks:
     uses: ./.github/workflows/shared-checks.yml
-    secrets: inherit
 
   android-sdk-size-report:
     runs-on: ubuntu-x64
