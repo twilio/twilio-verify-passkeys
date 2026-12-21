@@ -17,8 +17,9 @@ Twilio Passkeys SDK enables developers to easily add Passkeys into their existin
 
 ## Documentation <a name="documentation"></a>
 
-[Verify Passkeys Overview](https://www.twilio.com/docs/verify/passkeys)
-[WebAuthn](https://www.w3.org/TR/webauthn-2/)
+- [Verify Passkeys Overview](https://www.twilio.com/docs/verify/passkeys)
+- [SDK API Reference](https://twilio.github.io/twilio-verify-passkeys/)
+- [WebAuthn](https://www.w3.org/TR/webauthn-2/)
 
 ## Requirements <a name="requirements"></a>
 
@@ -337,7 +338,7 @@ The authenticate payload for authenticating a user is a JSON with the schema:
     - **`preferred`** → The authenticator will attempt user verification if supported (e.g., biometric authentication). If not, it may still proceed without verification.
     - **`discouraged`** → User verification is not required. The credential can be used without any local authentication, making it more convenient but less secure.
 
-6. **preferImmediatelyAvailableCredentials**
+6. **preferImmediatelyAvailableCredentials** 
   - Tells the authorization controller to prefer credentials that are immediately available on the local device.
     - **`false`** → When there are no available passkeys in the device, a QR will be shown as a cross-device sign-in alternative.
     - **`true`** → The passkeys sign-in will fail before presenting the cross-device flow. The app will receive an error, but the user will not be forced onto the alternative flow.
