@@ -22,9 +22,6 @@ import kotlinx.serialization.Serializable
  * Represents a request for authenticating a passkey.
  *
  * @property publicKey The public key associated with the authentication request.
- * @property preferImmediatelyAvailableCredentials iOS only, ignored on Android. When `true` (the default),
- * authentication fails with an error if no passkey is available on the device, instead of offering the
- * cross-device (QR code) sign-in. When `false`, the cross-device sign-in is offered.
  */
 @Serializable
 data class AuthenticatePasskeyRequest(
