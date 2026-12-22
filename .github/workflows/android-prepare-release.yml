@@ -2,7 +2,7 @@ name: Android Prepare Release
 
 # Stage 1 of the KMP release. When dev is merged into main, works out whether
 # the commits since the last -kmp tag need a release, bumps kmpSdkVersionName,
-# adds the CHANGELOG.md entry and opens a release/<version>-kmp PR into main.
+# adds the CHANGELOG.md entry, regenerates docs/ and opens a release/<version>-kmp PR into main.
 # Merging that PR starts Android Release. main can't be pushed to directly, so
 # the release goes through a PR. Every step only calls a script under scripts/.
 # Actions are pinned to a full commit SHA (enterprise policy requires it).
@@ -15,6 +15,7 @@ on:
     paths-ignore:
       - gradle.properties
       - CHANGELOG.md
+      - docs/**
   workflow_dispatch:
 
 concurrency:
@@ -29,7 +30,7 @@ jobs:
     runs-on: ubuntu-x64
     # The production approval is the go/no-go for cutting a release.
     environment: production
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,6 +39,11 @@ jobs:
       - uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # enterprise-allowlisted
         with:
           ruby-version: '3.3'
+      # Dokka needs a JDK to regenerate docs/.
+      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: '17'
       - env:
           GITHUB_USER_NAME: ${{ secrets.GH_USER_NAME }}
           GITHUB_USER_EMAIL: ${{ secrets.GH_USER_EMAIL }}
