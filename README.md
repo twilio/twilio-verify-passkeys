@@ -338,10 +338,9 @@ The authenticate payload for authenticating a user is a JSON with the schema:
     - **`discouraged`** → User verification is not required. The credential can be used without any local authentication, making it more convenient but less secure.
 
 6. **preferImmediatelyAvailableCredentials**
-  - Tells the authorization controller to prefer credentials that are immediately available on the local device.
+  - Tells the platform to prefer credentials that are immediately available on the local device.
     - **`false`** → When there are no available passkeys in the device, a QR will be shown as a cross-device sign-in alternative.
-    - **`true`** → The passkeys sign-in will fail before presenting the cross-device flow. The app will receive an error, but the user will not be forced onto the alternative flow.
-
+    - **`true`** → The passkeys sign-in will fail before presenting the cross-device flow. The app will receive an error (`NoCredentialException` on Android, `UserCanceledException` on iOS).
 ## Building and Running Sample App <a name="building-and-running-sample-app"></a>
 
 #### Android

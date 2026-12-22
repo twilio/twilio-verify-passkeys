@@ -38,9 +38,11 @@ import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCreden
 import androidx.credentials.exceptions.publickeycredential.GetPublicKeyCredentialDomException
 import com.google.common.truth.Truth.assertThat
 import com.twilio.passkeys.exception.TwilioException
+import com.twilio.passkeys.models.AuthenticatePasskeyRequest
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerializationException
 import org.junit.Before
@@ -385,6 +387,41 @@ class AndroidTwilioPasskeyTest {
       assertThat(result.authenticatePasskeyResponse.signature).isEqualTo(SIGNATURE)
       assertThat(result.authenticatePasskeyResponse.userHandle).isEqualTo(USER_HANDLE)
     }
+  }
+
+  @Test
+  fun `Authenticate passkey prefers immediately available credentials by default`() {
+    val request = authenticateAndCaptureRequest(authenticatePasskeyRequest)
+
+    assertThat(request.preferImmediatelyAvailableCredentials).isTrue()
+  }
+
+  @Test
+  fun `Authenticate passkey passes preferImmediatelyAvailableCredentials false to Credential Manager`() {
+    val request =
+      authenticateAndCaptureRequest(
+        authenticatePasskeyRequest.copy(preferImmediatelyAvailableCredentials = false),
+      )
+
+    assertThat(request.preferImmediatelyAvailableCredentials).isFalse()
+  }
+
+  private fun authenticateAndCaptureRequest(authenticatePasskeyRequest: AuthenticatePasskeyRequest): GetCredentialRequest {
+    val response: GetCredentialResponse = mockk()
+    val credential: PublicKeyCredential = mockk()
+    every { response.credential } returns credential
+    every { credential.authenticationResponseJson } returns AUTHENTICATOR_RESULT_PAYLOAD
+    val request = slot<GetCredentialRequest>()
+    coEvery { credentialManager.getCredential(eq(activity), capture(request)) } returns response
+
+    runTest {
+      twilioPasskeys.authenticate(
+        authenticatePasskeyRequest = authenticatePasskeyRequest,
+        appContext = appContext,
+      )
+    }
+
+    return request.captured
   }
 
   @Test
