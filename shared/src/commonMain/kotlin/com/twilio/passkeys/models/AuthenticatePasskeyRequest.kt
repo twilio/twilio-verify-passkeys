@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
  * Represents a request for authenticating a passkey.
  *
  * @property publicKey The public key associated with the authentication request.
- * @property preferImmediatelyAvailableCredentials When `true` (the default), authentication fails if no
+ * @property preferImmediatelyAvailableCredentials When `true`, authentication fails if no
  * passkey is available on the device, instead of offering the cross-device (QR code) sign-in. The error is
  * [com.twilio.passkeys.exception.TwilioException.NoCredentialException] on Android and
  * [com.twilio.passkeys.exception.TwilioException.UserCanceledException] on iOS. When `false`, the
