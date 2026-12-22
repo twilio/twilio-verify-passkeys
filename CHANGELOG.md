@@ -1,5 +1,17 @@
 # Changelog
 
+# 0.5.0
+
+## 🚀 Feature
+### 🤖 Android
+- Support preferImmediatelyAvailableCredentials on Android [1253]
+  - ⚠️ Behaviour change: the option defaults to `true`, so when no passkey is available on the device, authentication now fails with `NoCredentialException` instead of offering the cross-device (QR code) sign-in. Set `preferImmediatelyAvailableCredentials` to `false` to keep the previous behaviour.
+## 📚 Documentation
+### 🤖 Android
+- Document preferImmediatelyAvailableCredentials and regenerate the API reference [1199]
+### 🍎 iOS
+- Document preferImmediatelyAvailableCredentials and regenerate the API reference [1199]
+
 # 0.4.0
 
 ## 🚀 Feature
