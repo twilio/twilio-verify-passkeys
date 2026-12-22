@@ -1,5 +1,21 @@
 # Changelog
 
+# 0.5.0
+
+## 🚀 Feature
+### 🤖 Android
+- Support preferImmediatelyAvailableCredentials on Android [1253]
+## 📚 Documentation
+### 🤖 Android
+- Document preferImmediatelyAvailableCredentials and regenerate the API reference [1199]
+### 🍎 iOS
+- Document preferImmediatelyAvailableCredentials and regenerate the API reference [1199]
+## 🛠️ Routine Task
+### 🤖 Android
+- Sync main into dev
+### 🍎 iOS
+- Sync main into dev
+
 # 0.4.0
 
 ## 🚀 Feature
