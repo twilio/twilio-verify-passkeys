@@ -1,0 +1,138 @@
+name: E2E Release Tests
+
+# E2E tests for Android and iOS before a release. Merging dev into main starts
+# the release, so these run on the dev -> main PR (and on demand), not on every
+# PR. Each platform builds its sample app, uploads it to Sauce Labs, triggers
+# the E2E tests and waits for the e2e-approval environment to be approved.
+# Every step only calls a script under scripts/. Actions are pinned to a full
+# commit SHA (enterprise policy requires it).
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Cancel an in-progress run when a newer commit arrives on the same PR/branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Selects Xcode 26.6 on the macOS runners (ignored by the ubuntu jobs).
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  android-generate-e2e-app:
+    # Only the dev -> main PR starts a release; other PRs into main skip.
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'dev'
+    runs-on: ubuntu-x64
+    timeout-minutes: 30
+    env:
+      SAMPLE_BACKEND_URL: ${{ secrets.SAMPLE_BACKEND_URL }}
+      SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}
+      SAUCE_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
+    outputs:
+      app_url: ${{ steps.upload.outputs.artifact-url }}
+      sauce_app_id: ${{ steps.sauce.outputs.app_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: ./scripts/update_gradle_properties.sh sampleBackendUrl "\"${SAMPLE_BACKEND_URL}\"" androidApp/gradle.properties
+      - run: ./scripts/build_android_simulator_app.sh
+      - id: sauce
+        run: ./scripts/upload_to_sauce_labs.sh sample-app.apk
+      - id: upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: android-e2e-sample-app
+          path: sample-app.zip
+
+  android-run-e2e-tests:
+    runs-on: ubuntu-x64
+    needs: android-generate-e2e-app
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          APP_URL: ${{ needs.android-generate-e2e-app.outputs.app_url }}
+          WORKFLOW_ID: ${{ github.run_id }}
+          SAUCE_APP_ID: ${{ needs.android-generate-e2e-app.outputs.sauce_app_id }}
+        run: ./scripts/start_e2e_tests_pipeline.sh android "$APP_URL" "$WORKFLOW_ID" wait-for-android-local-sdk-e2e-tests "$SAUCE_APP_ID"
+
+  wait-for-android-local-sdk-e2e-tests:
+    runs-on: ubuntu-x64
+    needs: android-run-e2e-tests
+    environment: e2e-approval
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ./scripts/echo.sh "Android E2E tests approved"
+
+  ios-generate-e2e-app:
+    # Only the dev -> main PR starts a release; other PRs into main skip.
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'dev'
+    runs-on: macos-arm
+    timeout-minutes: 45
+    env:
+      SAMPLE_BACKEND_URL: ${{ secrets.SAMPLE_BACKEND_URL }}
+      VERIFY_PASSKEYS_DEMO_CERT: ${{ secrets.VERIFY_PASSKEYS_DEMO_CERT }}
+      VERIFY_PASSKEYS_DEMO_PROFILE: ${{ secrets.VERIFY_PASSKEYS_DEMO_PROFILE }}
+      VERIFY_PASSKEYS_DEMO_KEYCHAIN_PASS: ${{ secrets.VERIFY_PASSKEYS_DEMO_KEYCHAIN_PASS }}
+      VERIFY_PASSKEYS_DEMO_PASS: ${{ secrets.VERIFY_PASSKEYS_DEMO_PASS }}
+      VERIFY_PASSKEYS_DEMO_PROVISIONING_PROFILE: ${{ secrets.VERIFY_PASSKEYS_DEMO_PROVISIONING_PROFILE }}
+      VERIFY_PASSKEYS_DEMO_DEVELOPMENT_TEAM: ${{ secrets.VERIFY_PASSKEYS_DEMO_DEVELOPMENT_TEAM }}
+      SAUCE_USERNAME: ${{ secrets.SAUCE_USERNAME }}
+      SAUCE_ACCESS_KEY: ${{ secrets.SAUCE_ACCESS_KEY }}
+    outputs:
+      app_url: ${{ steps.upload.outputs.artifact-url }}
+      sauce_app_id: ${{ steps.sauce.outputs.app_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ./scripts/install_gem_dependencies.sh
+      - run: ./scripts/set_sample_backend_url.sh
+      - run: ./scripts/certificates_setup.sh setup
+      - run: ./scripts/build_ios_simulator_app.sh
+      - if: always()
+        run: ./scripts/certificates_setup.sh cleanup
+      # Sauce Labs iOS simulator apps are uploaded as a zipped .app.
+      - id: sauce
+        run: ./scripts/upload_to_sauce_labs.sh iosApp/sample-app.zip sample-app.zip
+      - id: upload
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ios-e2e-sample-app
+          path: iosApp/sample-app.zip
+
+  ios-run-e2e-tests:
+    runs-on: ubuntu-x64
+    needs: ios-generate-e2e-app
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - env:
+          APP_URL: ${{ needs.ios-generate-e2e-app.outputs.app_url }}
+          WORKFLOW_ID: ${{ github.run_id }}
+          SAUCE_APP_ID: ${{ needs.ios-generate-e2e-app.outputs.sauce_app_id }}
+        run: ./scripts/start_e2e_tests_pipeline.sh ios "$APP_URL" "$WORKFLOW_ID" wait-for-ios-local-sdk-e2e-tests "$SAUCE_APP_ID"
+
+  wait-for-ios-local-sdk-e2e-tests:
+    runs-on: ubuntu-x64
+    needs: ios-run-e2e-tests
+    environment: e2e-approval
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ./scripts/echo.sh "iOS E2E tests approved"
