@@ -119,7 +119,11 @@ actual open class TwilioPasskeys internal constructor(
     try {
       val requestJson = Json.encodeToString(authenticatePasskeyRequest.publicKey)
       val getPublicKeyCredentialOption = GetPublicKeyCredentialOption(requestJson)
-      val getCredRequest = GetCredentialRequest(listOf(getPublicKeyCredentialOption))
+      val getCredRequest =
+        GetCredentialRequest(
+          credentialOptions = listOf(getPublicKeyCredentialOption),
+          preferImmediatelyAvailableCredentials = authenticatePasskeyRequest.preferImmediatelyAvailableCredentials,
+        )
       val response = credentialManager.getCredential(appContext.activity, getCredRequest)
 
       val authenticationResponseJson =

@@ -28,8 +28,10 @@ import com.twilio.passkeys.android.repository.AuthenticateRepository
 import com.twilio.passkeys.android.repository.CreateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -49,6 +51,9 @@ class LoginViewModel
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
       )
     val state = _state.asSharedFlow()
+
+    private val _errors = Channel<String>(Channel.BUFFERED)
+    val errors = _errors.receiveAsFlow()
 
     fun create(
       username: String,
@@ -146,26 +151,23 @@ class LoginViewModel
         _state.tryEmit(LoginState.UsernameError)
         return false
       }
+      _state.tryEmit(LoginState.Idle)
       return true
     }
 
     private fun setErrorState(message: String) {
-      _state.tryEmit(
-        LoginState.PasskeyError(
-          message,
-        ),
-      )
+      _errors.trySend(message)
     }
   }
 
 sealed interface LoginState {
   data object Initial : LoginState
 
+  data object Idle : LoginState
+
   data object UsernameError : LoginState
 
   data object Logout : LoginState
 
   data class PasskeySuccess(val username: String) : LoginState
-
-  data class PasskeyError(val message: String) : LoginState
 }

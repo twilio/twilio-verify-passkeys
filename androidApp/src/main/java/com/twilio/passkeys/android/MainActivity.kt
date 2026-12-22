@@ -69,23 +69,25 @@ class MainActivity : ComponentActivity() {
     val navController = rememberNavController()
     val uiState = loginViewModel.state.collectAsState(initial = LoginState.Initial).value
 
+    LaunchedEffect(Unit) {
+      loginViewModel.errors.collect { message ->
+        Toast.makeText(
+          this@MainActivity,
+          message,
+          Toast.LENGTH_SHORT,
+        ).show()
+      }
+    }
+
     LaunchedEffect(uiState) {
       when (uiState) {
         LoginState.Initial -> {
           loginViewModel.authenticate(this@MainActivity)
         }
 
-        LoginState.UsernameError -> {}
+        LoginState.Idle, LoginState.UsernameError -> {}
         LoginState.Logout -> {
           navController.navigate("login")
-        }
-
-        is LoginState.PasskeyError -> {
-          Toast.makeText(
-            this@MainActivity,
-            uiState.message,
-            Toast.LENGTH_SHORT,
-          ).show()
         }
 
         is LoginState.PasskeySuccess -> {
